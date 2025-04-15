@@ -1,4 +1,8 @@
+import 'dart:io';
+
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
+import 'package:path_provider/path_provider.dart';
 import 'package:webrtc_apm/webrtc_apm.dart';
 
 void main() {
@@ -18,6 +22,8 @@ class _MyAppState extends State<MyApp> {
     super.initState();
   }
 
+  WebRTCAPM? apm;
+
   @override
   Widget build(BuildContext context) {
     const textStyle = TextStyle(fontSize: 25);
@@ -34,15 +40,44 @@ class _MyAppState extends State<MyApp> {
               children: [
                 TextButton(
                     onPressed: () {
-                      WebrtcAPM aec3 = WebrtcAPM();
-                      aec3.createApm();
+                      apm = WebRTCAPM();
                     },
-                    child: Text("AGC init"))
+                    child: Text("create apm")),
+                TextButton(
+                    onPressed: () async {
+                      apm ??= WebRTCAPM(sampleRate: 16000);
+                      apm!.enableNs(true, level: NSLevel.VeryHigh);
+
+                      ByteData byteData =
+                          await rootBundle.load("assets/test.pcm");
+                      Uint8List bytes = byteData.buffer.asUint8List();
+                      bytes = apm!.processNearEndStream(bytes);
+                      File? file = await _createCacheAudioFile("test");
+                      if (file != null) {
+                        file.writeAsBytes(bytes);
+                        print(file.path);
+                      }
+                    },
+                    child: Text("降噪处理")),
               ],
             ),
           ),
         ),
       ),
     );
+  }
+
+  ///创建PCM缓存
+  Future<File?> _createCacheAudioFile(String prefix) async {
+    DateTime time = DateTime.now();
+    String fileName =
+        prefix + "_" + time.millisecondsSinceEpoch.toString() + ".pcm";
+    String? path = (await getApplicationDocumentsDirectory()).path + '/audio';
+
+    File file = File(path + "/" + fileName);
+    if (!file.existsSync()) {
+      file.createSync(recursive: true);
+    }
+    return file;
   }
 }

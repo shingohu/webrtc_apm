@@ -4,9 +4,11 @@
 // in this directory. You can also find a detailed instruction on how to
 // add platforms in the `pubspec.yaml` at
 // https://flutter.dev/to/pubspec-plugin-platforms.
-
 import 'dart:ffi';
 import 'dart:io';
+import 'dart:typed_data';
+
+import 'package:ffi/ffi.dart' as ffi;
 
 import 'webrtc_apm_bindings_generated.dart';
 
@@ -29,8 +31,107 @@ final DynamicLibrary _dylib = () {
 /// The bindings to the native functions in [_dylib].
 final WebrtcApmBindings _bindings = WebrtcApmBindings(_dylib);
 
-class WebrtcAPM {
-  void createApm() {
-    _bindings.create_apm();
+enum NSLevel { Low, Moderate, High, VeryHigh }
+
+///webrtc audio processing module
+class WebRTCAPM {
+  final Pointer<Void> _nullptr = Pointer.fromAddress(0);
+  final int sampleRate;
+  final int channels;
+  Pointer<Void>? _handle;
+
+  bool get _hasInit => _handle != null && _handle != _nullptr;
+
+  ///every frame process samples only support 10ms(16bit pcm)
+  int get _frame_size_10ms => sampleRate * channels ~/ 100;
+
+  ///create apm
+  WebRTCAPM({this.sampleRate = 8000, this.channels = 1}) {
+    _handle = _bindings.create_apm();
+    _bindings.set_stream_format(_handle!, sampleRate, channels);
+  }
+
+  ///enable or disable ns
+  void enableNs(bool enable, {NSLevel level = NSLevel.High}) {
+    if (_hasInit) {
+      _bindings.enable_ns(_handle!, enable);
+      _bindings.ns_level(_handle!, level.index);
+    }
+  }
+
+  ///process near end stream
+  Uint8List processNearEndStream(Uint8List src) {
+    if (_hasInit) {
+      return ffi.using((arena) {
+        List<int> processList = [];
+        int processSize = 0;
+        Int16List shorts = _bytesToShort(src);
+
+        for (int i = 0; i < shorts.length; i += _frame_size_10ms) {
+          if (i + _frame_size_10ms <= shorts.length) {
+            processSize += _frame_size_10ms;
+            Int16List input = shorts.sublist(i, i + _frame_size_10ms);
+            final inputPtr = arena<Int16>(input.length);
+            inputPtr.asTypedList(input.length).setAll(0, input);
+            final outPtr = arena<Int16>(input.length);
+            _bindings.process_near_end_stream(_handle!, inputPtr, outPtr);
+            processList.addAll(_shortToBytes(outPtr.asTypedList(input.length)));
+          }
+        }
+        processList.addAll(_shortToBytes(shorts.sublist(processSize)));
+        return Uint8List.fromList(processList);
+      });
+    }
+    return src;
+  }
+
+  ///process far end stream
+  Uint8List processFarEndStream(Uint8List src) {
+    if (_hasInit) {
+      return ffi.using((arena) {
+        List<int> processList = [];
+        int processSize = 0;
+        Int16List shorts = _bytesToShort(src);
+
+        for (int i = 0; i < shorts.length; i += _frame_size_10ms) {
+          if (i + _frame_size_10ms <= shorts.length) {
+            processSize += _frame_size_10ms;
+            Int16List input = shorts.sublist(i, i + _frame_size_10ms);
+            final inputPtr = arena<Int16>(input.length);
+            inputPtr.asTypedList(input.length).setAll(0, input);
+            final outPtr = arena<Int16>(input.length);
+            _bindings.process_far_end_stream(_handle!, inputPtr, outPtr);
+            processList.addAll(_shortToBytes(outPtr.asTypedList(input.length)));
+          }
+        }
+        processList.addAll(_shortToBytes(shorts.sublist(processSize)));
+        return Uint8List.fromList(processList);
+      });
+    }
+    return src;
+  }
+
+  ///destroy apm
+  void destroy() {
+    if (_hasInit) {
+      _bindings.destroy_apm(_handle!);
+    }
+  }
+
+  Int16List _bytesToShort(Uint8List bytes) {
+    Int16List shorts = Int16List(bytes.length ~/ 2);
+    for (int i = 0; i < shorts.length; i++) {
+      shorts[i] = (bytes[i * 2] & 0xff | ((bytes[i * 2 + 1] & 0xff) << 8));
+    }
+    return shorts;
+  }
+
+  Uint8List _shortToBytes(Int16List shorts) {
+    Uint8List bytes = Uint8List(shorts.length * 2);
+    for (int i = 0; i < shorts.length; i++) {
+      bytes[i * 2] = (shorts[i] & 0xff);
+      bytes[i * 2 + 1] = (shorts[i] >> 8 & 0xff);
+    }
+    return bytes;
   }
 }

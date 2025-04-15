@@ -1,12 +1,15 @@
 #include <stdint.h>
 #include <stdio.h>
 #include <stdlib.h>
+#include <stdbool.h>
 
 #if _WIN32
 #include <windows.h>
 #else
+
 #include <pthread.h>
 #include <unistd.h>
+
 #endif
 
 #if _WIN32
@@ -20,6 +23,22 @@
 extern "C" {
 #endif
 FFI_PLUGIN_EXPORT void *create_apm();
+
+FFI_PLUGIN_EXPORT void destroy_apm(void *apm);
+
+FFI_PLUGIN_EXPORT void set_stream_format(void *apm, int sample_rate, int channels);
+
+FFI_PLUGIN_EXPORT void process_near_end_stream(void *apm, const int16_t* const src,
+                                int16_t* const dest);
+
+FFI_PLUGIN_EXPORT void process_far_end_stream(void *apm, const int16_t* const src,
+                                               int16_t* const dest);
+
+FFI_PLUGIN_EXPORT void enable_ns(void *apm, bool enable);
+
+FFI_PLUGIN_EXPORT void ns_level(void *apm, int level);
+
+
 
 #ifdef __cplusplus
 }

@@ -27,11 +27,118 @@ class WebrtcApmBindings {
           lookup)
       : _lookup = lookup;
 
-  void create_apm() {
+  ffi.Pointer<ffi.Void> create_apm() {
     return _create_apm();
   }
 
   late final _create_apmPtr =
-      _lookup<ffi.NativeFunction<ffi.Void Function()>>('create_apm');
-  late final _create_apm = _create_apmPtr.asFunction<void Function()>();
+      _lookup<ffi.NativeFunction<ffi.Pointer<ffi.Void> Function()>>(
+          'create_apm');
+  late final _create_apm =
+      _create_apmPtr.asFunction<ffi.Pointer<ffi.Void> Function()>();
+
+  void destroy_apm(
+    ffi.Pointer<ffi.Void> apm,
+  ) {
+    return _destroy_apm(
+      apm,
+    );
+  }
+
+  late final _destroy_apmPtr =
+      _lookup<ffi.NativeFunction<ffi.Void Function(ffi.Pointer<ffi.Void>)>>(
+          'destroy_apm');
+  late final _destroy_apm =
+      _destroy_apmPtr.asFunction<void Function(ffi.Pointer<ffi.Void>)>();
+
+  void set_stream_format(
+    ffi.Pointer<ffi.Void> apm,
+    int sample_rate,
+    int channels,
+  ) {
+    return _set_stream_format(
+      apm,
+      sample_rate,
+      channels,
+    );
+  }
+
+  late final _set_stream_formatPtr = _lookup<
+      ffi.NativeFunction<
+          ffi.Void Function(
+              ffi.Pointer<ffi.Void>, ffi.Int, ffi.Int)>>('set_stream_format');
+  late final _set_stream_format = _set_stream_formatPtr
+      .asFunction<void Function(ffi.Pointer<ffi.Void>, int, int)>();
+
+  void process_near_end_stream(
+    ffi.Pointer<ffi.Void> apm,
+    ffi.Pointer<ffi.Int16> src,
+    ffi.Pointer<ffi.Int16> dest,
+  ) {
+    return _process_near_end_stream(
+      apm,
+      src,
+      dest,
+    );
+  }
+
+  late final _process_near_end_streamPtr = _lookup<
+      ffi.NativeFunction<
+          ffi.Void Function(ffi.Pointer<ffi.Void>, ffi.Pointer<ffi.Int16>,
+              ffi.Pointer<ffi.Int16>)>>('process_near_end_stream');
+  late final _process_near_end_stream = _process_near_end_streamPtr.asFunction<
+      void Function(ffi.Pointer<ffi.Void>, ffi.Pointer<ffi.Int16>,
+          ffi.Pointer<ffi.Int16>)>();
+
+  void process_far_end_stream(
+    ffi.Pointer<ffi.Void> apm,
+    ffi.Pointer<ffi.Int16> src,
+    ffi.Pointer<ffi.Int16> dest,
+  ) {
+    return _process_far_end_stream(
+      apm,
+      src,
+      dest,
+    );
+  }
+
+  late final _process_far_end_streamPtr = _lookup<
+      ffi.NativeFunction<
+          ffi.Void Function(ffi.Pointer<ffi.Void>, ffi.Pointer<ffi.Int16>,
+              ffi.Pointer<ffi.Int16>)>>('process_far_end_stream');
+  late final _process_far_end_stream = _process_far_end_streamPtr.asFunction<
+      void Function(ffi.Pointer<ffi.Void>, ffi.Pointer<ffi.Int16>,
+          ffi.Pointer<ffi.Int16>)>();
+
+  void enable_ns(
+    ffi.Pointer<ffi.Void> apm,
+    bool enable,
+  ) {
+    return _enable_ns(
+      apm,
+      enable,
+    );
+  }
+
+  late final _enable_nsPtr = _lookup<
+      ffi.NativeFunction<
+          ffi.Void Function(ffi.Pointer<ffi.Void>, ffi.Bool)>>('enable_ns');
+  late final _enable_ns =
+      _enable_nsPtr.asFunction<void Function(ffi.Pointer<ffi.Void>, bool)>();
+
+  void ns_level(
+    ffi.Pointer<ffi.Void> apm,
+    int level,
+  ) {
+    return _ns_level(
+      apm,
+      level,
+    );
+  }
+
+  late final _ns_levelPtr = _lookup<
+      ffi.NativeFunction<
+          ffi.Void Function(ffi.Pointer<ffi.Void>, ffi.Int)>>('ns_level');
+  late final _ns_level =
+      _ns_levelPtr.asFunction<void Function(ffi.Pointer<ffi.Void>, int)>();
 }
