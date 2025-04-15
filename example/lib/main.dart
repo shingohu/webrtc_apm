@@ -22,12 +22,8 @@ class _MyAppState extends State<MyApp> {
     super.initState();
   }
 
-  WebRTCAPM? apm;
-
   @override
   Widget build(BuildContext context) {
-    const textStyle = TextStyle(fontSize: 25);
-    const spacerSmall = SizedBox(height: 10);
     return MaterialApp(
       home: Scaffold(
         appBar: AppBar(
@@ -39,26 +35,48 @@ class _MyAppState extends State<MyApp> {
             child: Column(
               children: [
                 TextButton(
-                    onPressed: () {
-                      apm = WebRTCAPM();
-                    },
-                    child: Text("create apm")),
-                TextButton(
                     onPressed: () async {
-                      apm ??= WebRTCAPM(sampleRate: 16000);
-                      apm!.enableNs(true, level: NSLevel.VeryHigh);
+                      Stopwatch stopwatch = Stopwatch();
+                      stopwatch.start();
+                      WebRTCAPM apm = WebRTCAPM(sampleRate: 16000);
+                      apm.enableNs(true, level: NSLevel.VeryHigh);
 
                       ByteData byteData =
                           await rootBundle.load("assets/test.pcm");
                       Uint8List bytes = byteData.buffer.asUint8List();
-                      bytes = apm!.processNearEndStream(bytes);
-                      File? file = await _createCacheAudioFile("test");
+                      bytes = apm.processNearEndStream(bytes);
+                      File? file = await _createCacheAudioFile("ns");
                       if (file != null) {
                         file.writeAsBytes(bytes);
                         print(file.path);
                       }
+                      apm.destroy();
+                      stopwatch.stop();
+                      print("耗时：${stopwatch.elapsedMilliseconds}ms");
                     },
                     child: Text("降噪处理")),
+                TextButton(
+                    onPressed: () async {
+                      Stopwatch stopwatch = Stopwatch();
+                      stopwatch.start();
+                      WebRTCAPM apm = WebRTCAPM(sampleRate: 16000);
+                      apm.enableNs(true, level: NSLevel.VeryHigh);
+                      apm.enableAgc(true);
+
+                      ByteData byteData =
+                          await rootBundle.load("assets/test.pcm");
+                      Uint8List bytes = byteData.buffer.asUint8List();
+                      bytes = apm.processNearEndStream(bytes);
+                      File? file = await _createCacheAudioFile("agc");
+                      if (file != null) {
+                        file.writeAsBytes(bytes);
+                        print(file.path);
+                      }
+                      apm.destroy();
+                      stopwatch.stop();
+                      print("耗时：${stopwatch.elapsedMilliseconds}ms");
+                    },
+                    child: Text("自动增益")),
               ],
             ),
           ),

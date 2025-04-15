@@ -110,35 +110,49 @@ class WebrtcApmBindings {
       void Function(ffi.Pointer<ffi.Void>, ffi.Pointer<ffi.Int16>,
           ffi.Pointer<ffi.Int16>)>();
 
-  void enable_ns(
+  void ns_config(
     ffi.Pointer<ffi.Void> apm,
     bool enable,
-  ) {
-    return _enable_ns(
-      apm,
-      enable,
-    );
-  }
-
-  late final _enable_nsPtr = _lookup<
-      ffi.NativeFunction<
-          ffi.Void Function(ffi.Pointer<ffi.Void>, ffi.Bool)>>('enable_ns');
-  late final _enable_ns =
-      _enable_nsPtr.asFunction<void Function(ffi.Pointer<ffi.Void>, bool)>();
-
-  void ns_level(
-    ffi.Pointer<ffi.Void> apm,
     int level,
   ) {
-    return _ns_level(
+    return _ns_config(
       apm,
+      enable,
       level,
     );
   }
 
-  late final _ns_levelPtr = _lookup<
+  late final _ns_configPtr = _lookup<
       ffi.NativeFunction<
-          ffi.Void Function(ffi.Pointer<ffi.Void>, ffi.Int)>>('ns_level');
-  late final _ns_level =
-      _ns_levelPtr.asFunction<void Function(ffi.Pointer<ffi.Void>, int)>();
+          ffi.Void Function(
+              ffi.Pointer<ffi.Void>, ffi.Bool, ffi.Int)>>('ns_config');
+  late final _ns_config = _ns_configPtr
+      .asFunction<void Function(ffi.Pointer<ffi.Void>, bool, int)>();
+
+  void agc_config(
+    ffi.Pointer<ffi.Void> apm,
+    bool enable,
+    int mode,
+    int analog_level_minimum,
+    int analog_level_maximum,
+    int target_level_dbfs,
+    int compression_gain_db,
+  ) {
+    return _agc_config(
+      apm,
+      enable,
+      mode,
+      analog_level_minimum,
+      analog_level_maximum,
+      target_level_dbfs,
+      compression_gain_db,
+    );
+  }
+
+  late final _agc_configPtr = _lookup<
+      ffi.NativeFunction<
+          ffi.Void Function(ffi.Pointer<ffi.Void>, ffi.Bool, ffi.Int, ffi.Int,
+              ffi.Int, ffi.Int, ffi.Int)>>('agc_config');
+  late final _agc_config = _agc_configPtr.asFunction<
+      void Function(ffi.Pointer<ffi.Void>, bool, int, int, int, int, int)>();
 }

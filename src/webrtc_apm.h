@@ -28,16 +28,16 @@ FFI_PLUGIN_EXPORT void destroy_apm(void *apm);
 
 FFI_PLUGIN_EXPORT void set_stream_format(void *apm, int sample_rate, int channels);
 
-FFI_PLUGIN_EXPORT void process_near_end_stream(void *apm, const int16_t* const src,
-                                int16_t* const dest);
+FFI_PLUGIN_EXPORT void process_near_end_stream(void *apm, const int16_t *const src,
+                                               int16_t *const dest);
 
-FFI_PLUGIN_EXPORT void process_far_end_stream(void *apm, const int16_t* const src,
-                                               int16_t* const dest);
+FFI_PLUGIN_EXPORT void process_far_end_stream(void *apm, const int16_t *const src,
+                                              int16_t *const dest);
 
-FFI_PLUGIN_EXPORT void enable_ns(void *apm, bool enable);
+FFI_PLUGIN_EXPORT void ns_config(void *apm, bool enable, int level);
 
-FFI_PLUGIN_EXPORT void ns_level(void *apm, int level);
-
+FFI_PLUGIN_EXPORT void agc_config(void *apm, bool enable, int mode, int analog_level_minimum, int analog_level_maximum,
+           int target_level_dbfs, int compression_gain_db);
 
 
 #ifdef __cplusplus

@@ -12,13 +12,18 @@ void destroy_apm(void *apm) {
     webrtc_apm_destroy(apm);
 }
 
-void enable_ns(void *apm, bool enable) {
-    webrtc_apm_enable_ns(apm, enable);
+void ns_config(void *apm, bool enable,int level) {
+    webrtc_apm_ns_config(apm, enable,level);
 }
 
-void ns_level(void *apm, int level) {
-    webrtc_apm_ns_level(apm, level);
+void agc_config(void *apm, bool enable, int mode, int analog_level_minimum, int analog_level_maximum,
+                     int target_level_dbfs, int compression_gain_db){
+    webrtc_apm_agc_config(apm, enable, mode, analog_level_minimum, analog_level_maximum,
+                          target_level_dbfs, compression_gain_db);
 }
+
+
+
 
 void set_stream_format(void *apm, int sample_rate, int channels) {
     webrtc_apm_prepare(apm, sample_rate, channels);

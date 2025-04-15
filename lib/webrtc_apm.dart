@@ -33,6 +33,34 @@ final WebrtcApmBindings _bindings = WebrtcApmBindings(_dylib);
 
 enum NSLevel { Low, Moderate, High, VeryHigh }
 
+enum AGCMode {
+  // Adaptive mode intended for use if an analog volume control is available
+  // on the capture device. It will require the user to provide coupling
+  // between the OS mixer controls and AGC through the |stream_analog_level()|
+  // functions.
+  //
+  // It consists of an analog gain prescription for the audio device and a
+  // digital compression stage.
+  AdaptiveAnalog,
+
+  // Adaptive mode intended for situations in which an analog volume control
+  // is unavailable. It operates in a similar fashion to the adaptive analog
+  // mode, but with scaling instead applied in the digital domain. As with
+  // the analog mode, it additionally uses a digital compression stage.
+  AdaptiveDigital,
+
+  // Fixed mode which enables only the digital compression stage also used by
+  // the two adaptive modes.
+  //
+  // It is distinguished from the adaptive modes by considering only a
+  // short time-window of the input signal. It applies a fixed gain through
+  // most of the input level range, and compresses (gradually reduces gain
+  // with increasing level) the input signal at higher levels. This mode is
+  // preferred on embedded devices where the capture signal level is
+  // predictable, so that a known gain can be applied.
+  FixedDigital,
+}
+
 ///webrtc audio processing module
 class WebRTCAPM {
   final Pointer<Void> _nullptr = Pointer.fromAddress(0);
@@ -54,8 +82,22 @@ class WebRTCAPM {
   ///enable or disable ns
   void enableNs(bool enable, {NSLevel level = NSLevel.High}) {
     if (_hasInit) {
-      _bindings.enable_ns(_handle!, enable);
-      _bindings.ns_level(_handle!, level.index);
+      _bindings.ns_config(_handle!, enable, level.index);
+    }
+  }
+
+  ///enable or disable agc
+  void enableAgc(
+    bool enable, {
+    AGCMode mode = AGCMode.AdaptiveAnalog,
+    int targetLevelDbfs = 3,
+    int compressionGaindB = 9,
+    int analogLevelMinimum = 0,
+    int analogLevelMaximum = 255,
+  }) {
+    if (_hasInit) {
+      _bindings.agc_config(_handle!, enable, mode.index, analogLevelMinimum,
+          analogLevelMaximum, targetLevelDbfs, compressionGaindB);
     }
   }
 
@@ -115,6 +157,7 @@ class WebRTCAPM {
   void destroy() {
     if (_hasInit) {
       _bindings.destroy_apm(_handle!);
+      _handle = null;
     }
   }
 
