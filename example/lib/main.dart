@@ -60,7 +60,6 @@ class _MyAppState extends State<MyApp> {
                       Stopwatch stopwatch = Stopwatch();
                       stopwatch.start();
                       WebRTCAPM apm = WebRTCAPM(sampleRate: 16000);
-                      apm.enableNs(true, level: NSLevel.VeryHigh);
                       apm.enableAgc(true);
 
                       ByteData byteData =
@@ -77,6 +76,27 @@ class _MyAppState extends State<MyApp> {
                       print("耗时：${stopwatch.elapsedMilliseconds}ms");
                     },
                     child: Text("自动增益")),
+                TextButton(
+                    onPressed: () async {
+                      Stopwatch stopwatch = Stopwatch();
+                      stopwatch.start();
+                      WebRTCAPM apm = WebRTCAPM(sampleRate: 16000);
+                      apm.enableAgc2(true);
+
+                      ByteData byteData =
+                          await rootBundle.load("assets/test.pcm");
+                      Uint8List bytes = byteData.buffer.asUint8List();
+                      bytes = apm.processNearEndStream(bytes);
+                      File? file = await _createCacheAudioFile("agc2");
+                      if (file != null) {
+                        file.writeAsBytes(bytes);
+                        print(file.path);
+                      }
+                      apm.destroy();
+                      stopwatch.stop();
+                      print("耗时：${stopwatch.elapsedMilliseconds}ms");
+                    },
+                    child: Text("自动增益2")),
               ],
             ),
           ),

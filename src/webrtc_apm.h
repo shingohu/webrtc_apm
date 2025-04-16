@@ -39,6 +39,8 @@ FFI_PLUGIN_EXPORT void ns_config(void *apm, bool enable, int level);
 FFI_PLUGIN_EXPORT void agc_config(void *apm, bool enable, int mode, int analog_level_minimum, int analog_level_maximum,
            int target_level_dbfs, int compression_gain_db);
 
+FFI_PLUGIN_EXPORT void agc2_config(void *apm, bool enable, float fixed_digital_gain_db);
+
 
 #ifdef __cplusplus
 }

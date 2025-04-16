@@ -155,4 +155,23 @@ class WebrtcApmBindings {
               ffi.Int, ffi.Int, ffi.Int)>>('agc_config');
   late final _agc_config = _agc_configPtr.asFunction<
       void Function(ffi.Pointer<ffi.Void>, bool, int, int, int, int, int)>();
+
+  void agc2_config(
+    ffi.Pointer<ffi.Void> apm,
+    bool enable,
+    double fixed_digital_gain_db,
+  ) {
+    return _agc2_config(
+      apm,
+      enable,
+      fixed_digital_gain_db,
+    );
+  }
+
+  late final _agc2_configPtr = _lookup<
+      ffi.NativeFunction<
+          ffi.Void Function(
+              ffi.Pointer<ffi.Void>, ffi.Bool, ffi.Float)>>('agc2_config');
+  late final _agc2_config = _agc2_configPtr
+      .asFunction<void Function(ffi.Pointer<ffi.Void>, bool, double)>();
 }

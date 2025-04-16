@@ -71,6 +71,7 @@ class WebRTCAPM {
   bool get _hasInit => _handle != null && _handle != _nullptr;
 
   ///every frame process samples only support 10ms(16bit pcm)
+  ///8k 16bit pcm 10ms 160bytes
   int get _frame_size_10ms => sampleRate * channels ~/ 100;
 
   ///create apm
@@ -80,7 +81,7 @@ class WebRTCAPM {
   }
 
   ///enable or disable ns
-  void enableNs(bool enable, {NSLevel level = NSLevel.High}) {
+  void enableNs(bool enable, {NSLevel level = NSLevel.VeryHigh}) {
     if (_hasInit) {
       _bindings.ns_config(_handle!, enable, level.index);
     }
@@ -101,26 +102,34 @@ class WebRTCAPM {
     }
   }
 
+  void enableAgc2(bool enable, {double fixedDigitalGainDB = 0}) {
+    if (_hasInit) {
+      _bindings.agc2_config(_handle!, enable, fixedDigitalGainDB);
+    }
+  }
+
   ///process near end stream
   Uint8List processNearEndStream(Uint8List src) {
     if (_hasInit) {
       return ffi.using((arena) {
         List<int> processList = [];
-        int processSize = 0;
+        int processedLength = 0;
         Int16List shorts = _bytesToShort(src);
+        int processFrameSize = _frame_size_10ms;
 
-        for (int i = 0; i < shorts.length; i += _frame_size_10ms) {
-          if (i + _frame_size_10ms <= shorts.length) {
-            processSize += _frame_size_10ms;
-            Int16List input = shorts.sublist(i, i + _frame_size_10ms);
+        for (int i = 0; i < shorts.length; i += processFrameSize) {
+          if (i + processFrameSize <= shorts.length) {
+            processedLength += processFrameSize;
+            Int16List input = shorts.sublist(i, i + processFrameSize);
             final inputPtr = arena<Int16>(input.length);
             inputPtr.asTypedList(input.length).setAll(0, input);
             final outPtr = arena<Int16>(input.length);
+            outPtr.asTypedList(input.length).setAll(0, input);
             _bindings.process_near_end_stream(_handle!, inputPtr, outPtr);
             processList.addAll(_shortToBytes(outPtr.asTypedList(input.length)));
           }
         }
-        processList.addAll(_shortToBytes(shorts.sublist(processSize)));
+        processList.addAll(_shortToBytes(shorts.sublist(processedLength)));
         return Uint8List.fromList(processList);
       });
     }
@@ -132,21 +141,22 @@ class WebRTCAPM {
     if (_hasInit) {
       return ffi.using((arena) {
         List<int> processList = [];
-        int processSize = 0;
+        int processedLength = 0;
         Int16List shorts = _bytesToShort(src);
-
-        for (int i = 0; i < shorts.length; i += _frame_size_10ms) {
-          if (i + _frame_size_10ms <= shorts.length) {
-            processSize += _frame_size_10ms;
-            Int16List input = shorts.sublist(i, i + _frame_size_10ms);
+        int processFrameSize = _frame_size_10ms;
+        for (int i = 0; i < shorts.length; i += processFrameSize) {
+          if (i + processFrameSize <= shorts.length) {
+            processedLength += processFrameSize;
+            Int16List input = shorts.sublist(i, i + processFrameSize);
             final inputPtr = arena<Int16>(input.length);
             inputPtr.asTypedList(input.length).setAll(0, input);
             final outPtr = arena<Int16>(input.length);
+            outPtr.asTypedList(input.length).setAll(0, input);
             _bindings.process_far_end_stream(_handle!, inputPtr, outPtr);
             processList.addAll(_shortToBytes(outPtr.asTypedList(input.length)));
           }
         }
-        processList.addAll(_shortToBytes(shorts.sublist(processSize)));
+        processList.addAll(_shortToBytes(shorts.sublist(processedLength)));
         return Uint8List.fromList(processList);
       });
     }
