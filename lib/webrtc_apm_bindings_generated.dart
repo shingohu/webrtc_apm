@@ -204,4 +204,42 @@ class WebrtcApmBindings {
           'is_voice_detected');
   late final _is_voice_detected =
       _is_voice_detectedPtr.asFunction<int Function(ffi.Pointer<ffi.Void>)>();
+
+  void aec3_config(
+    ffi.Pointer<ffi.Void> apm,
+    bool enable,
+    int delay_ms,
+  ) {
+    return _aec3_config(
+      apm,
+      enable,
+      delay_ms,
+    );
+  }
+
+  late final _aec3_configPtr = _lookup<
+      ffi.NativeFunction<
+          ffi.Void Function(
+              ffi.Pointer<ffi.Void>, ffi.Bool, ffi.Int)>>('aec3_config');
+  late final _aec3_config = _aec3_configPtr
+      .asFunction<void Function(ffi.Pointer<ffi.Void>, bool, int)>();
+
+  void aecm_config(
+    ffi.Pointer<ffi.Void> apm,
+    bool enable,
+    int delay_ms,
+  ) {
+    return _aecm_config(
+      apm,
+      enable,
+      delay_ms,
+    );
+  }
+
+  late final _aecm_configPtr = _lookup<
+      ffi.NativeFunction<
+          ffi.Void Function(
+              ffi.Pointer<ffi.Void>, ffi.Bool, ffi.Int)>>('aecm_config');
+  late final _aecm_config = _aecm_configPtr
+      .asFunction<void Function(ffi.Pointer<ffi.Void>, bool, int)>();
 }

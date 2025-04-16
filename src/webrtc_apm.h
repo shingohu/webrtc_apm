@@ -45,6 +45,10 @@ FFI_PLUGIN_EXPORT void vad_config(void *apm, bool enable);
 
 FFI_PLUGIN_EXPORT int is_voice_detected(void *apm);
 
+FFI_PLUGIN_EXPORT void aec3_config(void *apm, bool enable, int delay_ms);
+
+FFI_PLUGIN_EXPORT void aecm_config(void *apm, bool enable, int delay_ms);
+
 
 #ifdef __cplusplus
 }

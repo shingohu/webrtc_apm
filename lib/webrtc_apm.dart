@@ -109,6 +109,20 @@ class WebRTCAPM {
     }
   }
 
+  ///enable or disable aec3
+  void enableAec3(bool enable, {int delayMs = 0}) {
+    if (_hasInit) {
+      _bindings.aec3_config(_handle!, enable, delayMs);
+    }
+  }
+
+  ///enable or disable aecm
+  void enableAecm(bool enable, {int delayMs = 0}) {
+    if (_hasInit) {
+      _bindings.aecm_config(_handle!, enable, delayMs);
+    }
+  }
+
   ///enable or disable vad detected
   void enableVad(bool enable) {
     if (_hasInit) {

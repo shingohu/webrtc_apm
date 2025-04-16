@@ -36,6 +36,15 @@ int is_voice_detected(void *apm) {
 }
 
 
+void aec3_config(void *apm, bool enable, int delay_ms) {
+    webrtc_apm_aec3_config(apm, enable, delay_ms);
+}
+
+void aecm_config(void *apm, bool enable, int delay_ms) {
+    webrtc_apm_aecm_config(apm, enable, delay_ms);
+}
+
+
 void set_stream_format(void *apm, int sample_rate, int channels) {
     webrtc_apm_prepare(apm, sample_rate, channels);
 }

@@ -3,7 +3,10 @@ import 'dart:io';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
 import 'package:path_provider/path_provider.dart';
+import 'package:pcm/pcm.dart';
 import 'package:webrtc_apm/webrtc_apm.dart';
+
+import 'talk.dart';
 
 void main() {
   runApp(const MyApp());
@@ -19,8 +22,11 @@ class MyApp extends StatefulWidget {
 class _MyAppState extends State<MyApp> {
   @override
   void initState() {
+    PCMRecorder.requestRecordPermission();
     super.initState();
   }
+
+  Talk talk = Talk();
 
   @override
   Widget build(BuildContext context) {
@@ -97,6 +103,16 @@ class _MyAppState extends State<MyApp> {
                       print("耗时：${stopwatch.elapsedMilliseconds}ms");
                     },
                     child: Text("自动增益2")),
+                TextButton(
+                    onPressed: () {
+                      talk.start();
+                    },
+                    child: Text("开始回音消除测试")),
+                TextButton(
+                    onPressed: () {
+                      talk.stop();
+                    },
+                    child: Text("结束回声消除测试")),
               ],
             ),
           ),
