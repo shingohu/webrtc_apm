@@ -102,10 +102,34 @@ class WebRTCAPM {
     }
   }
 
+  ///enable or disable agc2
   void enableAgc2(bool enable, {double fixedDigitalGainDB = 0}) {
     if (_hasInit) {
       _bindings.agc2_config(_handle!, enable, fixedDigitalGainDB);
     }
+  }
+
+  ///enable or disable vad detected
+  void enableVad(bool enable) {
+    if (_hasInit) {
+      _bindings.vad_config(_handle!, enable);
+    }
+  }
+
+  ///check is voice detected
+  ///should enable vad
+  ///if not enable vad return null
+  bool? isVoiceDetected() {
+    if (_hasInit) {
+      int result = _bindings.is_voice_detected(_handle!);
+      if (result == 1) {
+        return true;
+      }
+      if (result == 0) {
+        return false;
+      }
+    }
+    return null;
   }
 
   ///process near end stream

@@ -27,6 +27,14 @@ void agc2_config(void *apm, bool enable, float fixed_digital_gain_db) {
     webrtc_apm_agc2_config(apm, enable, fixed_digital_gain_db);
 }
 
+void vad_config(void *apm, bool enable) {
+    webrtc_apm_vad_config(apm, enable);
+}
+
+int is_voice_detected(void *apm) {
+    return webrtc_apm_voice_detected(apm);
+}
+
 
 void set_stream_format(void *apm, int sample_rate, int channels) {
     webrtc_apm_prepare(apm, sample_rate, channels);

@@ -174,4 +174,34 @@ class WebrtcApmBindings {
               ffi.Pointer<ffi.Void>, ffi.Bool, ffi.Float)>>('agc2_config');
   late final _agc2_config = _agc2_configPtr
       .asFunction<void Function(ffi.Pointer<ffi.Void>, bool, double)>();
+
+  void vad_config(
+    ffi.Pointer<ffi.Void> apm,
+    bool enable,
+  ) {
+    return _vad_config(
+      apm,
+      enable,
+    );
+  }
+
+  late final _vad_configPtr = _lookup<
+      ffi.NativeFunction<
+          ffi.Void Function(ffi.Pointer<ffi.Void>, ffi.Bool)>>('vad_config');
+  late final _vad_config =
+      _vad_configPtr.asFunction<void Function(ffi.Pointer<ffi.Void>, bool)>();
+
+  int is_voice_detected(
+    ffi.Pointer<ffi.Void> apm,
+  ) {
+    return _is_voice_detected(
+      apm,
+    );
+  }
+
+  late final _is_voice_detectedPtr =
+      _lookup<ffi.NativeFunction<ffi.Int Function(ffi.Pointer<ffi.Void>)>>(
+          'is_voice_detected');
+  late final _is_voice_detected =
+      _is_voice_detectedPtr.asFunction<int Function(ffi.Pointer<ffi.Void>)>();
 }

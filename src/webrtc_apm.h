@@ -41,6 +41,10 @@ FFI_PLUGIN_EXPORT void agc_config(void *apm, bool enable, int mode, int analog_l
 
 FFI_PLUGIN_EXPORT void agc2_config(void *apm, bool enable, float fixed_digital_gain_db);
 
+FFI_PLUGIN_EXPORT void vad_config(void *apm, bool enable);
+
+FFI_PLUGIN_EXPORT int is_voice_detected(void *apm);
+
 
 #ifdef __cplusplus
 }
