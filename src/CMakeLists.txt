@@ -26,8 +26,6 @@ else()
   set_property(TARGET ${PROJECT_NAME} APPEND_STRING PROPERTY LINK_FLAGS " -Wl,--no-whole-archive")
 endif()
 
-
-
 if (ANDROID)
   # Support Android 15 16k page size
   target_link_options(webrtc_apm PRIVATE "-Wl,-z,max-page-size=16384")
