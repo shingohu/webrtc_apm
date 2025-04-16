@@ -25,7 +25,7 @@ class Talk {
     apm.enableNs(true);
     apm.enableAec3(true);
     inoutFrmPocs();
-    await startRecord();
+    startRecord();
     startPlay();
   }
 
@@ -55,11 +55,10 @@ class Talk {
   ///开始播放
   void startPlay() async {
     await _pcmPlayer.play();
-    while (_pcmPlayer.isPlayingNow) {
-      int remainFrames = await _pcmPlayer.remainingFrames();
-      if (remainFrames > 160) {
-        await Future.delayed(Duration(milliseconds: 20));
-      } else {
+
+    ///启动播放线程
+    if (_playTimer == null) {
+      _playTimer = Timer.periodic(Duration(milliseconds: 20), (timer) async {
         Uint8List playingData = Uint8List(frameSize * 2);
         if (receiveList.isNotEmpty) {
           ///如果接收的列表里面有数据,就从里面取数据
@@ -67,21 +66,8 @@ class Talk {
         }
         _pcmPlayer.feed(playingData);
         outputList.add(playingData);
-      }
+      });
     }
-
-    ///启动播放线程
-    // if (_playTimer == null) {
-    //   _playTimer = Timer.periodic(Duration(milliseconds: 5), (timer) async {
-    //     Uint8List playingData = Uint8List(frameSize * 2);
-    //     if (receiveList.isNotEmpty) {
-    //       ///如果接收的列表里面有数据,就从里面取数据
-    //       playingData = receiveList.removeAt(0);
-    //     }
-    //     _pcmPlayer.feed(playingData);
-    //     outputList.add(playingData);
-    //   });
-    // }
   }
 
   bool get useAEC => true;

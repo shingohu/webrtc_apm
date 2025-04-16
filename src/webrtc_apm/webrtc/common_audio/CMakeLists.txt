@@ -130,7 +130,7 @@ if (NOT have_arm)
 endif ()
 
 
-if (CMAKE_SYSTEM_PROCESSOR MATCHES "(x86)|(x86_64)|(i686)")
+if (CMAKE_SYSTEM_PROCESSOR MATCHES "(x86)|(x86_64)|(i686)" OR CMAKE_OSX_ARCHITECTURES MATCHES "x86_64")
     LIST(APPEND COMMON_AUDIO_SRC
             "third_party/ooura/fft_size_128/ooura_fft_sse2.cc"
             "fir_filter_sse.cc"
