@@ -15,8 +15,8 @@ BUILD_IOS_SIMULATOR="ON"
 BUILD_IOS_XFRAMEWORK="ON"
 
 
-ARCHS_DEVICES_MACOS="x86_64;arm64"
-BUILD_MACOS="OFF"
+ARCHS_DEVICES_MACOS=("x86_64" "arm64")
+BUILD_MACOS="ON"
 
 
 
@@ -94,14 +94,30 @@ if [ "$BUILD_MACOS" = "ON" ]; then
   mkdir -p macos
   cd macos
 
-  cmake -G "Xcode" \
-            -DCMAKE_SYSTEM_NAME=Darwin \
-            -DCMAKE_OSX_DEPLOYMENT_TARGET = 10.15 \
-            -DCMAKE_OSX_ARCHITECTURES=$ARCHS_DEVICES_MACOS \
-            ../..
+  for arch in "${ARCHS_DEVICES_MACOS[@]}"; do
+    mkdir -p $arch
+    cd $arch
+    cmake -G "Xcode" \
+                -DCMAKE_BUILD_TYPE=Release \
+                -DCMAKE_SYSTEM_NAME=Darwin \
+                -DCMAKE_OSX_DEPLOYMENT_TARGET=10.15 \
+                -DCMAKE_OSX_ARCHITECTURES=$arch \
+                ../../..
+    cmake --build . --config Release
+    cd ..
+   done
 
-  cmake --build . --config Release
+  lipo -create arm64/Release/webrtc_apm.framework/webrtc_apm \
+  x86_64/Release/webrtc_apm.framework/webrtc_apm \
+  -output webrtc_apm
+  cp -f webrtc_apm  arm64/Release/webrtc_apm.framework
+  cp -f webrtc_apm  arm64/Release/webrtc_apm.framework/Versions/A/webrtc_apm
+  cp -f webrtc_apm  arm64/Release/webrtc_apm.framework/Versions/Current/webrtc_apm
+  mkdir -p Release
+  cp -r arm64/Release/webrtc_apm.framework Release
+
   cd ..
+
 
 fi
 
