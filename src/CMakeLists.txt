@@ -15,7 +15,7 @@ if (CMAKE_SYSTEM_NAME MATCHES "(Darwin)|(iOS)")
     endif ()
     set_target_properties(webrtc_apm PROPERTIES
             FRAMEWORK TRUE
-            MACOSX_FRAMEWORK_IDENTIFIER com.shingo.webrtc_apm
+            MACOSX_FRAMEWORK_IDENTIFIER com.shingo.webrtcapm
             MACOSX_FRAMEWORK_SHORT_VERSION_STRING "1.0.0"
             MACOSX_FRAMEWORK_BUNDLE_VERSION "1.0.0"
             XCODE_ATTRIBUTE_INSTALL_PATH "@rpath"
