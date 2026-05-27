@@ -6,7 +6,7 @@ import 'package:path_provider/path_provider.dart';
 import 'package:pcm/pcm.dart';
 import 'package:webrtc_apm/webrtc_apm.dart';
 
-import 'talk.dart';
+import 'aec_demo.dart';
 
 void main() {
   runApp(const MyApp());
@@ -20,99 +20,104 @@ class MyApp extends StatefulWidget {
 }
 
 class _MyAppState extends State<MyApp> {
+  final AecDemo _aec = AecDemo(systemDelayMs: 100);
+  String _aecStatus = '';
+
   @override
   void initState() {
     PCMRecorder.requestRecordPermission();
     super.initState();
   }
 
-  Talk talk = Talk();
-
   @override
   Widget build(BuildContext context) {
     return MaterialApp(
       home: Scaffold(
         appBar: AppBar(
-          title: const Text('Native Packages'),
+          title: const Text('WebRTC APM Demo'),
         ),
         body: SingleChildScrollView(
           child: Container(
             padding: const EdgeInsets.all(10),
             child: Column(
               children: [
+                _buildSection('Noise Suppression'),
                 TextButton(
                     onPressed: () async {
-                      Stopwatch stopwatch = Stopwatch();
-                      stopwatch.start();
-                      WebRTCAPM apm = WebRTCAPM(sampleRate: 16000);
+                      final apm = WebRTCAPM(sampleRate: 16000);
                       apm.enableNs(true, level: NSLevel.VeryHigh);
-
-                      ByteData byteData =
-                          await rootBundle.load("assets/test.pcm");
-                      Uint8List bytes = byteData.buffer.asUint8List();
-                      bytes = apm.processNearEndStream(bytes);
-                      File? file = await _createCacheAudioFile("ns");
-                      if (file != null) {
-                        file.writeAsBytes(bytes);
-                        print(file.path);
-                      }
+                      final bytes = await _loadTestAudio();
+                      final result = apm.processNearEndStream(bytes);
+                      await _saveResult('ns', result);
                       apm.destroy();
-                      stopwatch.stop();
-                      print("耗时：${stopwatch.elapsedMilliseconds}ms");
                     },
-                    child: Text("降噪处理")),
+                    child: const Text('Run NS')),
+                _buildSection('Auto Gain Control'),
                 TextButton(
                     onPressed: () async {
-                      Stopwatch stopwatch = Stopwatch();
-                      stopwatch.start();
-                      WebRTCAPM apm = WebRTCAPM(sampleRate: 16000);
+                      final apm = WebRTCAPM(sampleRate: 16000);
                       apm.enableAgc(true);
-
-                      ByteData byteData =
-                          await rootBundle.load("assets/test.pcm");
-                      Uint8List bytes = byteData.buffer.asUint8List();
-                      bytes = apm.processNearEndStream(bytes);
-                      File? file = await _createCacheAudioFile("agc");
-                      if (file != null) {
-                        file.writeAsBytes(bytes);
-                        print(file.path);
-                      }
+                      final bytes = await _loadTestAudio();
+                      final result = apm.processNearEndStream(bytes);
+                      await _saveResult('agc', result);
                       apm.destroy();
-                      stopwatch.stop();
-                      print("耗时：${stopwatch.elapsedMilliseconds}ms");
                     },
-                    child: Text("自动增益")),
+                    child: const Text('Run AGC')),
                 TextButton(
                     onPressed: () async {
-                      Stopwatch stopwatch = Stopwatch();
-                      stopwatch.start();
-                      WebRTCAPM apm = WebRTCAPM(sampleRate: 16000);
+                      final apm = WebRTCAPM(sampleRate: 16000);
                       apm.enableAgc2(true);
-
-                      ByteData byteData =
-                          await rootBundle.load("assets/test.pcm");
-                      Uint8List bytes = byteData.buffer.asUint8List();
-                      bytes = apm.processNearEndStream(bytes);
-                      File? file = await _createCacheAudioFile("agc2");
-                      if (file != null) {
-                        file.writeAsBytes(bytes);
-                        print(file.path);
-                      }
+                      final bytes = await _loadTestAudio();
+                      final result = apm.processNearEndStream(bytes);
+                      await _saveResult('agc2', result);
                       apm.destroy();
-                      stopwatch.stop();
-                      print("耗时：${stopwatch.elapsedMilliseconds}ms");
                     },
-                    child: Text("自动增益2")),
-                TextButton(
-                    onPressed: () {
-                      talk.start();
-                    },
-                    child: Text("开始回音消除测试")),
-                TextButton(
-                    onPressed: () {
-                      talk.stop();
-                    },
-                    child: Text("结束回声消除测试")),
+                    child: const Text('Run AGC2')),
+                _buildSection('Echo Cancellation'),
+                Text(
+                  '1. Place test.pcm in assets\n'
+                  '2. Tap Start, hold device near speaker\n'
+                  '3. Tap Stop to process\n'
+                  '4. Compare raw_mic.pcm vs aec_output.pcm in Audacity\n'
+                  '   Format: 16kHz, 16-bit, mono PCM',
+                  style: TextStyle(fontSize: 12, color: Colors.grey[600]),
+                ),
+                const SizedBox(height: 8),
+                Row(
+                  mainAxisAlignment: MainAxisAlignment.center,
+                  children: [
+                    ElevatedButton(
+                      onPressed: _aec.isRunning
+                          ? null
+                          : () async {
+                              setState(() => _aecStatus = 'recording...');
+                              await _aec.start();
+                              setState(() => _aecStatus = 'recording');
+                            },
+                      child: const Text('Start'),
+                    ),
+                    const SizedBox(width: 16),
+                    ElevatedButton(
+                      onPressed: _aec.isRunning
+                          ? () async {
+                              setState(() => _aecStatus = 'processing...');
+                              await _aec.stop();
+                              setState(() => _aecStatus = 'done');
+                            }
+                          : null,
+                      child: const Text('Stop'),
+                    ),
+                  ],
+                ),
+                const SizedBox(height: 8),
+                Text(_aecStatus),
+                if (_aec.aecOutputPath != null) ...[
+                  const SizedBox(height: 8),
+                  Text('raw: ${_aec.rawMicPath}',
+                      style: const TextStyle(fontSize: 11)),
+                  Text('aec: ${_aec.aecOutputPath}',
+                      style: const TextStyle(fontSize: 11)),
+                ],
               ],
             ),
           ),
@@ -121,17 +126,24 @@ class _MyAppState extends State<MyApp> {
     );
   }
 
-  ///创建PCM缓存
-  Future<File?> _createCacheAudioFile(String prefix) async {
-    DateTime time = DateTime.now();
-    String fileName =
-        prefix + "_" + time.millisecondsSinceEpoch.toString() + ".pcm";
-    String? path = (await getApplicationDocumentsDirectory()).path + '/audio';
+  Widget _buildSection(String title) {
+    return Padding(
+      padding: const EdgeInsets.only(top: 16, bottom: 4),
+      child: Text(title,
+          style: const TextStyle(fontSize: 16, fontWeight: FontWeight.bold)),
+    );
+  }
 
-    File file = File(path + "/" + fileName);
-    if (!file.existsSync()) {
-      file.createSync(recursive: true);
-    }
-    return file;
+  Future<Uint8List> _loadTestAudio() async {
+    final byteData = await rootBundle.load('assets/test.pcm');
+    return byteData.buffer.asUint8List();
+  }
+
+  Future<void> _saveResult(String prefix, Uint8List data) async {
+    final dir = (await getApplicationDocumentsDirectory()).path;
+    final ts = DateTime.now().millisecondsSinceEpoch;
+    final path = '$dir/${prefix}_$ts.pcm';
+    await File(path).writeAsBytes(data);
+    print('saved: $path');
   }
 }

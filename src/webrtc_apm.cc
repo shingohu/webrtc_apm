@@ -44,6 +44,9 @@ void aecm_config(void *apm, bool enable, int delay_ms) {
     webrtc_apm_aecm_config(apm, enable, delay_ms);
 }
 
+void set_stream_delay(void *apm, int delay_ms) {
+    webrtc_apm_set_stream_delay(apm, delay_ms);
+}
 
 void set_stream_format(void *apm, int sample_rate, int channels) {
     webrtc_apm_prepare(apm, sample_rate, channels);

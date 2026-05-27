@@ -242,4 +242,20 @@ class WebrtcApmBindings {
               ffi.Pointer<ffi.Void>, ffi.Bool, ffi.Int)>>('aecm_config');
   late final _aecm_config = _aecm_configPtr
       .asFunction<void Function(ffi.Pointer<ffi.Void>, bool, int)>();
+
+  void set_stream_delay(
+    ffi.Pointer<ffi.Void> apm,
+    int delay_ms,
+  ) {
+    return _set_stream_delay(
+      apm,
+      delay_ms,
+    );
+  }
+
+  late final _set_stream_delayPtr = _lookup<
+      ffi.NativeFunction<
+          ffi.Void Function(ffi.Pointer<ffi.Void>, ffi.Int)>>('set_stream_delay');
+  late final _set_stream_delay = _set_stream_delayPtr
+      .asFunction<void Function(ffi.Pointer<ffi.Void>, int)>();
 }

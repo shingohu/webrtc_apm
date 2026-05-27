@@ -182,12 +182,18 @@ void webrtc_apm_aec3_config(void *apm, bool enable, int delay_ms) {
         handle->apm->ApplyConfig(handle->config);
         if (delay_ms > 0) {
             LOGV("webrtc_apm_aec3_config enable:%d delay:%d", enable, delay_ms);
-            ///使用外部延迟估算
             handle->apm->set_stream_delay_ms(delay_ms);
         } else {
             LOGV("webrtc_apm_aec3_config enable:%d", enable);
         }
+    }
+}
 
+void webrtc_apm_set_stream_delay(void *apm, int delay_ms) {
+    auto *handle = static_cast<WebRTCAPM *>(apm);
+    if (handle) {
+        LOGV("webrtc_apm_set_stream_delay delay_ms:%d", delay_ms);
+        handle->apm->set_stream_delay_ms(delay_ms);
     }
 }
 

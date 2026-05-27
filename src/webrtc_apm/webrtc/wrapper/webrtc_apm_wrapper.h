@@ -65,6 +65,9 @@ void webrtc_apm_aec3_config(void *apm, bool enable, int delay_ms);
 
 void webrtc_apm_aecm_config(void *apm, bool enable, int delay_ms);
 
+///set stream delay between ProcessReverseStream and ProcessStream
+void webrtc_apm_set_stream_delay(void *apm, int delay_ms);
+
 #ifdef __cplusplus
 }
 #endif

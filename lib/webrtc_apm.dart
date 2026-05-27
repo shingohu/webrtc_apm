@@ -109,6 +109,14 @@ class WebRTCAPM {
     }
   }
 
+  ///set stream delay between far-end and near-end in ms.
+  ///should be called before processNearEndStream when delay changes.
+  void setStreamDelay(int delayMs) {
+    if (_hasInit) {
+      _bindings.set_stream_delay(_handle!, delayMs);
+    }
+  }
+
   ///enable or disable aec3
   void enableAec3(bool enable, {int delayMs = 0}) {
     if (_hasInit) {

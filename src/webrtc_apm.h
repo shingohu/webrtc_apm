@@ -49,6 +49,8 @@ FFI_PLUGIN_EXPORT void aec3_config(void *apm, bool enable, int delay_ms);
 
 FFI_PLUGIN_EXPORT void aecm_config(void *apm, bool enable, int delay_ms);
 
+FFI_PLUGIN_EXPORT void set_stream_delay(void *apm, int delay_ms);
+
 
 #ifdef __cplusplus
 }
