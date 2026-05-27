@@ -8,6 +8,10 @@ void *create_apm() {
     return webrtc_apm_create();
 }
 
+void *create_apm_tuned(int aec3_tuning_level) {
+    return webrtc_apm_create_tuned(aec3_tuning_level);
+}
+
 void destroy_apm(void *apm) {
     webrtc_apm_destroy(apm);
 }

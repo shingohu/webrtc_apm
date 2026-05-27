@@ -74,9 +74,15 @@ class WebRTCAPM {
   ///8k 16bit pcm 10ms 160bytes
   int get _frame_size_10ms => sampleRate * channels ~/ 100;
 
-  ///create apm
-  WebRTCAPM({this.sampleRate = 8000, this.channels = 1}) {
-    _handle = _bindings.create_apm();
+  ///create apm.
+  ///[aec3TuningLevel]: 0=default, 1=conservative suppression,
+  ///2=very conservative (near-end speech maximally protected).
+  WebRTCAPM({this.sampleRate = 8000, this.channels = 1, int aec3TuningLevel = 0}) {
+    if (aec3TuningLevel > 0) {
+      _handle = _bindings.create_apm_tuned(aec3TuningLevel);
+    } else {
+      _handle = _bindings.create_apm();
+    }
     _bindings.set_stream_format(_handle!, sampleRate, channels);
   }
 

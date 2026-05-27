@@ -4,6 +4,9 @@
 #include "webrtc_apm_wrapper.h"
 
 #include <modules/audio_processing/include/audio_processing.h>
+#include <api/audio/echo_canceller3_config.h>
+#include <api/audio/echo_control.h>
+#include <modules/audio_processing/aec3/echo_canceller3.h>
 
 using namespace webrtc;
 
@@ -29,11 +32,80 @@ public:
 
 };
 
+namespace {
+
+EchoCanceller3Config BuildTunedAec3Config(int level) {
+    EchoCanceller3Config c;
+    if (level <= 0) return c;
+
+    if (level >= 1) {
+        // Conservative: easier near-end detection, less suppression
+        c.suppressor.dominant_nearend_detection.enr_threshold = 0.1f;
+        c.suppressor.dominant_nearend_detection.hold_duration = 60;
+        c.suppressor.dominant_nearend_detection.trigger_threshold = 9;
+        c.suppressor.nearend_tuning.mask_lf.enr_transparent = 0.5f;
+        c.suppressor.nearend_tuning.mask_hf.enr_transparent = 0.05f;
+        c.suppressor.nearend_tuning.mask_hf.enr_suppress = 0.1f;
+        c.ep_strength.default_gain = 0.8f;
+        c.ep_strength.default_len = 0.7f;
+    }
+    if (level >= 2) {
+        // Very conservative: minimal suppression, mostly linear AEC
+        c.suppressor.dominant_nearend_detection.enr_threshold = 0.05f;
+        c.suppressor.dominant_nearend_detection.hold_duration = 80;
+        c.suppressor.dominant_nearend_detection.trigger_threshold = 6;
+        c.suppressor.nearend_tuning.mask_lf.enr_transparent = 0.3f;
+        c.suppressor.nearend_tuning.mask_hf.enr_transparent = 0.03f;
+        c.suppressor.nearend_tuning.mask_hf.enr_suppress = 0.05f;
+        c.ep_strength.default_gain = 0.5f;
+        c.ep_strength.default_len = 0.5f;
+        c.echo_audibility.low_render_limit = 4 * 128.f;
+        c.echo_audibility.normal_render_limit = 128.f;
+        c.echo_audibility.floor_power = 2 * 128.f;
+    }
+    return c;
+}
+
+class TunedAec3Factory : public EchoControlFactory {
+public:
+    explicit TunedAec3Factory(EchoCanceller3Config config)
+        : config_(std::move(config)) {}
+
+    std::unique_ptr<EchoControl> Create(int sample_rate_hz,
+                                        int num_render_channels,
+                                        int num_capture_channels) override {
+        return std::make_unique<EchoCanceller3>(
+            config_, sample_rate_hz,
+            static_cast<size_t>(num_render_channels),
+            static_cast<size_t>(num_capture_channels));
+    }
+
+private:
+    EchoCanceller3Config config_;
+};
+
+}  // namespace
+
 void *webrtc_apm_create() {
     auto *handle = new WebRTCAPM();
     handle->apm = AudioProcessingBuilder().Create();
     handle->config = AudioProcessing::Config();
     LOGV("webrtc_apm_create");
+    return handle;
+}
+
+void *webrtc_apm_create_tuned(int aec3_tuning_level) {
+    auto *handle = new WebRTCAPM();
+
+    EchoCanceller3Config aec3_config = BuildTunedAec3Config(aec3_tuning_level);
+    auto factory = std::make_unique<TunedAec3Factory>(std::move(aec3_config));
+
+    handle->apm = AudioProcessingBuilder()
+        .SetEchoControlFactory(std::move(factory))
+        .Create();
+    handle->config = AudioProcessing::Config();
+    // AEC3 is active by default when factory is set; caller disables via config if needed
+    LOGV("webrtc_apm_create_tuned level:%d", aec3_tuning_level);
     return handle;
 }
 

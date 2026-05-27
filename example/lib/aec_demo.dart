@@ -104,10 +104,12 @@ class AecDemo {
     // The APM uses systemDelayMs to look back in its internal far-end buffer
     // and find the echo reference for each near-end frame.
 
-    final apm = WebRTCAPM(sampleRate: sampleRate, channels: channels);
-    // AECM is less aggressive than AEC3 and less likely to
-    // over-subtract near-end speech. Trade AEC3 for AECM if
-    // your far-end audio is also speech (spectral overlap).
+    // aec3TuningLevel 2 = very conservative:
+    //   - sensitive near-end detection (won't mistake speech for echo)
+    //   - minimal post-filter suppression during double-talk
+    //   - reduced echo path strength estimation
+    final apm = WebRTCAPM(sampleRate: sampleRate, channels: channels, aec3TuningLevel: 1);
+    systemDelayMs - 0;
     apm.enableAec3(true, delayMs: systemDelayMs);
 
     final List<int> aecOutput = [];

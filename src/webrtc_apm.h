@@ -24,6 +24,8 @@ extern "C" {
 #endif
 FFI_PLUGIN_EXPORT void *create_apm();
 
+FFI_PLUGIN_EXPORT void *create_apm_tuned(int aec3_tuning_level);
+
 FFI_PLUGIN_EXPORT void destroy_apm(void *apm);
 
 FFI_PLUGIN_EXPORT void set_stream_format(void *apm, int sample_rate, int channels);

@@ -22,8 +22,12 @@
 extern "C" {
 #endif
 
-///create the apm instance
+///create the apm instance with default config
 void *webrtc_apm_create();
+
+///create the apm instance with tuned AEC3.
+///aec3_tuning_level: 0=default, 1=conservative, 2=very conservative
+void *webrtc_apm_create_tuned(int aec3_tuning_level);
 
 ///prepare the apm instance
 void webrtc_apm_prepare(void *apm, int sample_rate, int channels);

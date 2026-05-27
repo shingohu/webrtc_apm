@@ -37,6 +37,20 @@ class WebrtcApmBindings {
   late final _create_apm =
       _create_apmPtr.asFunction<ffi.Pointer<ffi.Void> Function()>();
 
+  ffi.Pointer<ffi.Void> create_apm_tuned(
+    int aec3_tuning_level,
+  ) {
+    return _create_apm_tuned(
+      aec3_tuning_level,
+    );
+  }
+
+  late final _create_apm_tunedPtr =
+      _lookup<ffi.NativeFunction<ffi.Pointer<ffi.Void> Function(ffi.Int)>>(
+          'create_apm_tuned');
+  late final _create_apm_tuned = _create_apm_tunedPtr
+      .asFunction<ffi.Pointer<ffi.Void> Function(int)>();
+
   void destroy_apm(
     ffi.Pointer<ffi.Void> apm,
   ) {
