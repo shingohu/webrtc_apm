@@ -92,10 +92,10 @@ class AecDemo {
     _playTimer?.cancel();
     _playTimer = null;
     _player.stop();
-    PCMRecorder.stop();
+    await PCMRecorder.stop();
 
     // Wait for final audio frames to settle
-    await Future<void>.delayed(const Duration(milliseconds: 300));
+    await Future<void>.delayed(const Duration(milliseconds: 50));
 
     if (_nearEndFrames.isEmpty) return;
 
@@ -108,8 +108,7 @@ class AecDemo {
     //   - sensitive near-end detection (won't mistake speech for echo)
     //   - minimal post-filter suppression during double-talk
     //   - reduced echo path strength estimation
-    final apm = WebRTCAPM(sampleRate: sampleRate, channels: channels, aec3TuningLevel: 1);
-    systemDelayMs - 0;
+    final apm = WebRTCAPM(sampleRate: sampleRate, channels: channels, aec3TuningLevel: 0);
     apm.enableAec3(true, delayMs: systemDelayMs);
 
     final List<int> aecOutput = [];

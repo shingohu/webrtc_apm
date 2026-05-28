@@ -1,9 +1,3 @@
-// You have generated a new plugin project without specifying the `--platforms`
-// flag. An FFI plugin project that supports no platforms is generated.
-// To add platforms, run `flutter create -t plugin_ffi --platforms <platforms> .`
-// in this directory. You can also find a detailed instruction on how to
-// add platforms in the `pubspec.yaml` at
-// https://flutter.dev/to/pubspec-plugin-platforms.
 import 'dart:ffi';
 import 'dart:io';
 import 'dart:typed_data';
@@ -31,42 +25,36 @@ final DynamicLibrary _dylib = () {
 /// The bindings to the native functions in [_dylib].
 final WebrtcApmBindings _bindings = WebrtcApmBindings(_dylib);
 
+/// Releases native APM resources when the Dart object is garbage collected.
+final _apmFinalizer = NativeFinalizer(
+  _dylib.lookup<NativeFunction<Void Function(Pointer<Void>)>>('destroy_apm'),
+);
+
 enum NSLevel { Low, Moderate, High, VeryHigh }
 
 enum AGCMode {
-  // Adaptive mode intended for use if an analog volume control is available
-  // on the capture device. It will require the user to provide coupling
-  // between the OS mixer controls and AGC through the |stream_analog_level()|
-  // functions.
-  //
-  // It consists of an analog gain prescription for the audio device and a
-  // digital compression stage.
   AdaptiveAnalog,
-
-  // Adaptive mode intended for situations in which an analog volume control
-  // is unavailable. It operates in a similar fashion to the adaptive analog
-  // mode, but with scaling instead applied in the digital domain. As with
-  // the analog mode, it additionally uses a digital compression stage.
   AdaptiveDigital,
-
-  // Fixed mode which enables only the digital compression stage also used by
-  // the two adaptive modes.
-  //
-  // It is distinguished from the adaptive modes by considering only a
-  // short time-window of the input signal. It applies a fixed gain through
-  // most of the input level range, and compresses (gradually reduces gain
-  // with increasing level) the input signal at higher levels. This mode is
-  // preferred on embedded devices where the capture signal level is
-  // predictable, so that a known gain can be applied.
   FixedDigital,
 }
 
 ///webrtc audio processing module
-class WebRTCAPM {
+class WebRTCAPM implements Finalizable {
   final Pointer<Void> _nullptr = Pointer.fromAddress(0);
   final int sampleRate;
   final int channels;
   Pointer<Void>? _handle;
+
+  /// Pre-allocated native buffers sized to one 10ms frame. Allocated once
+  /// and reused on every process call to avoid per-frame native allocation.
+  Pointer<Int16>? _nativeInBuf;
+  Pointer<Int16>? _nativeOutBuf;
+
+  /// Reusable Dart buffer for byte-to-short conversion.
+  Int16List? _shortsBuf;
+
+  /// Reusable byte buffer for short-to-byte conversion.
+  ByteData? _bytesBuf;
 
   bool get _hasInit => _handle != null && _handle != _nullptr;
 
@@ -84,6 +72,15 @@ class WebRTCAPM {
       _handle = _bindings.create_apm();
     }
     _bindings.set_stream_format(_handle!, sampleRate, channels);
+    _apmFinalizer.attach(this, _handle!, detach: this);
+    _ensureNativeBuffers();
+  }
+
+  void _ensureNativeBuffers() {
+    if (_nativeInBuf != null) return;
+    final frameSize = _frame_size_10ms;
+    _nativeInBuf = ffi.malloc.allocate<Int16>(frameSize * sizeOf<Int16>());
+    _nativeOutBuf = ffi.malloc.allocate<Int16>(frameSize * sizeOf<Int16>());
   }
 
   ///enable or disable ns
@@ -162,81 +159,91 @@ class WebRTCAPM {
 
   ///process near end stream
   Uint8List processNearEndStream(Uint8List src) {
-    if (_hasInit) {
-      return ffi.using((arena) {
-        List<int> processList = [];
-        int processedLength = 0;
-        Int16List shorts = _bytesToShort(src);
-        int processFrameSize = _frame_size_10ms;
+    if (!_hasInit) return src;
+    final processFrameSize = _frame_size_10ms;
+    final nativeIn = _nativeInBuf!.asTypedList(processFrameSize);
+    final nativeOut = _nativeOutBuf!.asTypedList(processFrameSize);
 
-        for (int i = 0; i < shorts.length; i += processFrameSize) {
-          if (i + processFrameSize <= shorts.length) {
-            processedLength += processFrameSize;
-            Int16List input = shorts.sublist(i, i + processFrameSize);
-            final inputPtr = arena<Int16>(input.length);
-            inputPtr.asTypedList(input.length).setAll(0, input);
-            final outPtr = arena<Int16>(input.length);
-            outPtr.asTypedList(input.length).setAll(0, input);
-            _bindings.process_near_end_stream(_handle!, inputPtr, outPtr);
-            processList.addAll(_shortToBytes(outPtr.asTypedList(input.length)));
-          }
-        }
-        processList.addAll(_shortToBytes(shorts.sublist(processedLength)));
-        return Uint8List.fromList(processList);
-      });
+    final List<int> processList = [];
+    int processedLength = 0;
+    final Int16List shorts = _bytesToShort(src);
+
+    for (int i = 0; i < shorts.length; i += processFrameSize) {
+      if (i + processFrameSize <= shorts.length) {
+        processedLength += processFrameSize;
+        final Int16List input = shorts.sublist(i, i + processFrameSize);
+        nativeIn.setAll(0, input);
+        nativeOut.setAll(0, input);
+        _bindings.process_near_end_stream(_handle!, _nativeInBuf!, _nativeOutBuf!);
+        processList.addAll(_shortToBytes(nativeOut));
+      }
     }
-    return src;
+    processList.addAll(_shortToBytes(shorts.sublist(processedLength)));
+    return Uint8List.fromList(processList);
   }
 
   ///process far end stream
   Uint8List processFarEndStream(Uint8List src) {
-    if (_hasInit) {
-      return ffi.using((arena) {
-        List<int> processList = [];
-        int processedLength = 0;
-        Int16List shorts = _bytesToShort(src);
-        int processFrameSize = _frame_size_10ms;
-        for (int i = 0; i < shorts.length; i += processFrameSize) {
-          if (i + processFrameSize <= shorts.length) {
-            processedLength += processFrameSize;
-            Int16List input = shorts.sublist(i, i + processFrameSize);
-            final inputPtr = arena<Int16>(input.length);
-            inputPtr.asTypedList(input.length).setAll(0, input);
-            final outPtr = arena<Int16>(input.length);
-            outPtr.asTypedList(input.length).setAll(0, input);
-            _bindings.process_far_end_stream(_handle!, inputPtr, outPtr);
-            processList.addAll(_shortToBytes(outPtr.asTypedList(input.length)));
-          }
-        }
-        processList.addAll(_shortToBytes(shorts.sublist(processedLength)));
-        return Uint8List.fromList(processList);
-      });
+    if (!_hasInit) return src;
+    final processFrameSize = _frame_size_10ms;
+    final nativeIn = _nativeInBuf!.asTypedList(processFrameSize);
+    final nativeOut = _nativeOutBuf!.asTypedList(processFrameSize);
+
+    final List<int> processList = [];
+    int processedLength = 0;
+    final Int16List shorts = _bytesToShort(src);
+
+    for (int i = 0; i < shorts.length; i += processFrameSize) {
+      if (i + processFrameSize <= shorts.length) {
+        processedLength += processFrameSize;
+        final Int16List input = shorts.sublist(i, i + processFrameSize);
+        nativeIn.setAll(0, input);
+        nativeOut.setAll(0, input);
+        _bindings.process_far_end_stream(_handle!, _nativeInBuf!, _nativeOutBuf!);
+        processList.addAll(_shortToBytes(nativeOut));
+      }
     }
-    return src;
+    processList.addAll(_shortToBytes(shorts.sublist(processedLength)));
+    return Uint8List.fromList(processList);
   }
 
   ///destroy apm
   void destroy() {
     if (_hasInit) {
+      _apmFinalizer.detach(this);
       _bindings.destroy_apm(_handle!);
       _handle = null;
+    }
+    if (_nativeInBuf != null) {
+      ffi.malloc.free(_nativeInBuf!);
+      ffi.malloc.free(_nativeOutBuf!);
+      _nativeInBuf = null;
+      _nativeOutBuf = null;
     }
   }
 
   Int16List _bytesToShort(Uint8List bytes) {
-    Int16List shorts = Int16List(bytes.length ~/ 2);
-    for (int i = 0; i < shorts.length; i++) {
-      shorts[i] = (bytes[i * 2] & 0xff | ((bytes[i * 2 + 1] & 0xff) << 8));
+    final count = bytes.length ~/ 2;
+    if (_shortsBuf == null || _shortsBuf!.length != count) {
+      _shortsBuf = Int16List(count);
     }
-    return shorts;
+    final s = _shortsBuf!;
+    final bd = ByteData.sublistView(bytes);
+    for (int i = 0; i < count; i++) {
+      s[i] = bd.getInt16(i * 2, Endian.little);
+    }
+    return s;
   }
 
   Uint8List _shortToBytes(Int16List shorts) {
-    Uint8List bytes = Uint8List(shorts.length * 2);
-    for (int i = 0; i < shorts.length; i++) {
-      bytes[i * 2] = (shorts[i] & 0xff);
-      bytes[i * 2 + 1] = (shorts[i] >> 8 & 0xff);
+    final byteCount = shorts.length * 2;
+    if (_bytesBuf == null || _bytesBuf!.lengthInBytes != byteCount) {
+      _bytesBuf = ByteData(byteCount);
     }
-    return bytes;
+    final bd = _bytesBuf!;
+    for (int i = 0; i < shorts.length; i++) {
+      bd.setInt16(i * 2, shorts[i], Endian.little);
+    }
+    return Uint8List.view(bd.buffer, 0, byteCount);
   }
 }
