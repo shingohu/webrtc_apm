@@ -73,7 +73,6 @@ class WebRTCAPM implements Finalizable {
     }
     _bindings.set_stream_format(_handle!, sampleRate, channels);
     _apmFinalizer.attach(this, _handle!, detach: this);
-    _ensureNativeBuffers();
   }
 
   void _ensureNativeBuffers() {
@@ -81,6 +80,16 @@ class WebRTCAPM implements Finalizable {
     final frameSize = _frame_size_10ms;
     _nativeInBuf = ffi.malloc.allocate<Int16>(frameSize * sizeOf<Int16>());
     _nativeOutBuf = ffi.malloc.allocate<Int16>(frameSize * sizeOf<Int16>());
+  }
+
+  ///释放内存
+  void freeBuffer() {
+    if (_nativeInBuf != null) {
+      ffi.malloc.free(_nativeInBuf!);
+      ffi.malloc.free(_nativeOutBuf!);
+      _nativeInBuf = null;
+      _nativeOutBuf = null;
+    }
   }
 
   ///enable or disable ns
@@ -100,8 +109,8 @@ class WebRTCAPM implements Finalizable {
     int analogLevelMaximum = 255,
   }) {
     if (_hasInit) {
-      _bindings.agc_config(_handle!, enable, mode.index, analogLevelMinimum,
-          analogLevelMaximum, targetLevelDbfs, compressionGaindB);
+      _bindings.agc_config(
+          _handle!, enable, mode.index, analogLevelMinimum, analogLevelMaximum, targetLevelDbfs, compressionGaindB);
     }
   }
 
@@ -160,6 +169,7 @@ class WebRTCAPM implements Finalizable {
   ///process near end stream
   Uint8List processNearEndStream(Uint8List src) {
     if (!_hasInit) return src;
+    _ensureNativeBuffers();
     final processFrameSize = _frame_size_10ms;
     final nativeIn = _nativeInBuf!.asTypedList(processFrameSize);
     final nativeOut = _nativeOutBuf!.asTypedList(processFrameSize);
@@ -185,6 +195,7 @@ class WebRTCAPM implements Finalizable {
   ///process far end stream
   Uint8List processFarEndStream(Uint8List src) {
     if (!_hasInit) return src;
+    _ensureNativeBuffers();
     final processFrameSize = _frame_size_10ms;
     final nativeIn = _nativeInBuf!.asTypedList(processFrameSize);
     final nativeOut = _nativeOutBuf!.asTypedList(processFrameSize);
@@ -207,19 +218,14 @@ class WebRTCAPM implements Finalizable {
     return Uint8List.fromList(processList);
   }
 
-  ///destroy apm
-  void destroy() {
+  ///release apm
+  void release() {
     if (_hasInit) {
       _apmFinalizer.detach(this);
       _bindings.destroy_apm(_handle!);
       _handle = null;
     }
-    if (_nativeInBuf != null) {
-      ffi.malloc.free(_nativeInBuf!);
-      ffi.malloc.free(_nativeOutBuf!);
-      _nativeInBuf = null;
-      _nativeOutBuf = null;
-    }
+    freeBuffer();
   }
 
   Int16List _bytesToShort(Uint8List bytes) {
